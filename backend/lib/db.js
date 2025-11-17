@@ -6,15 +6,15 @@ const fs = require('fs');
 let dbPromise;
 async function getDb() {
   if (!dbPromise) {
-    // Use /tmp for Vercel, local directory for development
-    const dbDir = process.env.VERCEL ? '/tmp' : path.join(__dirname, '..');
+    const { isVercel, BASE_DIR } = require('./config');
+    const dbDir = BASE_DIR;
     const file = path.join(dbDir, 'data.sqlite');
-    
+
     // Ensure directory exists
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    
+
     dbPromise = open({ filename: file, driver: sqlite3.Database });
     const db = await dbPromise;
     await db.exec(`
