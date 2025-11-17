@@ -4,6 +4,10 @@ import { StatusBanner } from '../components/StatusBanner';
 import { Modal } from '../components/Modal';
 import { jsonRequest } from '../utils/api';
 
+import { AuthForm } from '../components/AuthForm';
+import { UploadForm } from '../components/UploadForm';
+import { ResultPreview } from '../components/ResultPreview';
+import { HistoryList } from '../components/HistoryList';
 export default function Home(){
   const [token, setToken] = useState(null);
   const [status, setStatus] = useState({ message: '', kind: 'info' });
@@ -231,54 +235,14 @@ export default function Home(){
       <main className="app-main">
         {!isLoggedIn ? (
           <section className="auth-layout">
-            <div className="card auth-card">
-              <div className="card-header">
-                <h1 className="card-title">Welcome to Modelia Studio</h1>
-                <p className="card-subtitle">Create an account to save and revisit your generations.</p>
-              </div>
-              <form onSubmit={authMode === 'register' ? register : login} className="auth-form">
-                <label className="form-label">
-                  Email
-                  <input
-                    name="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    required
-                    className="form-input"
-                  />
-                </label>
-                <label className="form-label">
-                  Password
-                  <input
-                    name="password"
-                    placeholder="At least 8 characters"
-                    type="password"
-                    required
-                    className="form-input"
-                  />
-                </label>
-                <p className="form-helper">
-                  {authMode === 'register'
-                    ? 'Use a password you are comfortable using for this demo.'
-                    : 'Enter the email and password you registered with.'}
-                </p>
-                <div className="auth-actions">
-                  <button type="submit" className="btn-primary" disabled={authLoading}>
-                    {authLoading && <span className="btn-spinner" aria-hidden="true" />}
-                    <span>{authLoading ? (authMode === 'register' ? 'Creating account…' : 'Logging in…') : (authMode === 'register' ? 'Register' : 'Login')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-ghost auth-switch"
-                    disabled={authLoading}
-                    onClick={()=>{ setAuthMode(authMode === 'register' ? 'login' : 'register'); setAuthError(''); }}
-                  >
-                    {authMode === 'register' ? 'Switch to Login' : 'Switch to Register'}
-                  </button>
-                </div>
-                {authError && <div className="auth-error" role="alert">{authError}</div>}
-              </form>
-            </div>
+            <AuthForm
+              authMode={authMode}
+              authLoading={authLoading}
+              authError={authError}
+              onSubmitRegister={register}
+              onSubmitLogin={login}
+              setAuthMode={(m)=>{ setAuthMode(m); setAuthError(''); }}
+            />
 
             <aside className="card sidebar-card">
               <h2 className="card-title">What you can do</h2>
@@ -320,103 +284,20 @@ export default function Home(){
                 </div>
                 <div className="upload-grid">
                   <div className="upload-column">
-                    <div className="upload-box">
-                      <div className="upload-box-header">
-                        <div className="text-base font-semibold">Source image</div>
-                        <div className="upload-hint">Drop an image or click to browse from your computer.</div>
-                      </div>
-                      <form onSubmit={onGenerate} encType="multipart/form-data" className="upload-form">
-                        <label htmlFor="imageInput" className="upload-dropzone">
-                          <span className="upload-dropzone-label">Click to choose an image</span>
-                          <span className="upload-dropzone-subtitle">PNG or JPG. A portrait photo works best.</span>
-                        </label>
-                        <input
-                          id="imageInput"
-                          type="file"
-                          name="image"
-                          accept="image/*"
-                          required
-                          className="sr-only"
-                          onChange={(ev)=>{
-                            const f = ev.target.files && ev.target.files[0];
-                            if (!f) {
-                              setPreview(null);
-                              setHasLocalImage(false);
-                              return;
-                            }
-                            const url = URL.createObjectURL(f);
-                            setPreview(url);
-                            setHasLocalImage(true);
-                          }}
-                        />
-                        {preview && (
-                          <div className="upload-inline-preview">
-                            <img src={previewSrc} alt="preview" />
-                          </div>
-                        )}
-                        <label className="form-label mt-2">
-                          Prompt
-                          <input
-                            name="prompt"
-                            placeholder="e.g. summer dress, retro jacket, streetwear hoodie"
-                            required
-                            className="form-input"
-                            value={promptValue}
-                            onChange={(e)=>setPromptValue(e.target.value)}
-                          />
-                        </label>
-                        <div className="upload-actions">
-                          <button type="submit" className="btn-primary" disabled={!canGenerate}>
-                            {generating && <span className="btn-spinner" aria-hidden="true" />}
-                            <span>{generating ? 'Generating…' : 'Generate'}</span>
-                          </button>
-                        </div>
-                      </form>
-                    </div>
+                    <UploadForm
+                      onGenerate={onGenerate}
+                      previewSrc={previewSrc}
+                      setPreview={setPreview}
+                      setHasLocalImage={setHasLocalImage}
+                      promptValue={promptValue}
+                      setPromptValue={setPromptValue}
+                      canGenerate={canGenerate}
+                      generating={generating}
+                    />
                   </div>
 
                   <div className="preview-column">
-                    <div className="preview-card">
-                      <h3 className="preview-title">Result preview</h3>
-                      <div className="preview-area">
-                        {generating ? (
-                          <div className="preview-loader">
-                            <div className="preview-loader-orbit">
-                              <div className="preview-loader-core" />
-                            </div>
-                            <p className="preview-loader-text">Simulating Modelia generation…</p>
-                          </div>
-                        ) : activeGen ? (
-                          <img
-                            src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${activeGen.result_image}`}
-                            alt="latest result"
-                            style={{ maxHeight: '100%', maxWidth: '100%', borderRadius:12 }}
-                          />
-                        ) : (
-                          <div className="preview-placeholder">Generated image will appear here.</div>
-                        )}
-                      </div>
-                      <div className="preview-actions">
-                        {activeGen && !generating && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-ghost btn-ghost-small"
-                              onClick={()=>setLightboxGen(activeGen)}
-                            >
-                              View full screen
-                            </button>
-                            <a
-                              href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${activeGen.result_image}`}
-                              download
-                              className="btn-ghost btn-ghost-small"
-                            >
-                              Download
-                            </a>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                    <ResultPreview activeGen={activeGen} generating={generating} setLightboxGen={setLightboxGen} />
                   </div>
                 </div>
               </section>
@@ -426,40 +307,7 @@ export default function Home(){
                   <h2 className="card-title">Your recent generations</h2>
                   <p className="card-subtitle">We keep the last 5 results for this account.</p>
                 </div>
-                <div className="history-list">
-                  {loadingGens && (
-                    <>
-                      <div className="history-skeleton" />
-                      <div className="history-skeleton" />
-                    </>
-                  )}
-                  {!loadingGens && gens.length === 0 && (
-                    <div className="history-empty">No generations yet. Try uploading a photo and prompt above.</div>
-                  )}
-                  {!loadingGens && gens.map(g => (
-                    <div
-                      key={g.id}
-                      className="history-item"
-                      role="button"
-                      tabIndex={0}
-                      onClick={()=>{
-                        setPendingContextGen(g);
-                      }}
-                      onKeyDown={(ev)=>{
-                        if (ev.key === 'Enter' || ev.key === ' ') {
-                          ev.preventDefault();
-                          setPendingContextGen(g);
-                        }
-                      }}
-                    >
-                      <img src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${g.result_image}`} alt="result" className="history-thumb" />
-                      <div className="history-text">
-                        <div className="history-prompt">{g.prompt}</div>
-                        <div className="history-meta">{new Date(g.created_at).toLocaleString()}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <HistoryList gens={gens} loadingGens={loadingGens} setPendingContextGen={setPendingContextGen} />
               </section>
             </div>
 
