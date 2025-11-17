@@ -6,3 +6,5 @@ node_modules
 uploads/
 /tmp
 .DS_Store
+.next
+.next/
