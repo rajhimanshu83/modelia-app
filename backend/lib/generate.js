@@ -10,8 +10,8 @@ async function simulateGeneration(db, { userId, prompt, srcFilePath, forceError=
     throw err;
   }
 
-  // Use /tmp for Vercel, local uploads for development
-  const uploadsDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
+  const { UPLOAD_DIR } = require('./config');
+  const uploadsDir = UPLOAD_DIR;
   await fs.promises.mkdir(uploadsDir, { recursive: true });
   const resultFilename = `${uuidv4()}-${path.basename(srcFilePath)}`;
   const dest = path.join(uploadsDir, resultFilename);
@@ -38,9 +38,8 @@ async function simulateGeneration(db, { userId, prompt, srcFilePath, forceError=
       const delRows = await db.all(`SELECT result_image FROM generations WHERE id IN (${placeholders})`, ...toDelete);
       for (const dr of delRows) {
         try {
-          const filePath = process.env.VERCEL
-            ? path.join('/tmp/uploads', dr.result_image.replace('/uploads/', ''))
-            : path.join(__dirname, '..', dr.result_image.replace('/uploads/', 'uploads/'));
+          const { UPLOAD_DIR } = require('./config');
+          const filePath = path.join(UPLOAD_DIR, dr.result_image.replace('/uploads/', ''));
           await fs.promises.unlink(filePath);
         } catch (e) {}
       }
