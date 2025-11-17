@@ -1,0 +1,8 @@
+node_modules
+.git
+.env.local
+.env.production
+*.sqlite
+uploads/
+/tmp
+.DS_Store

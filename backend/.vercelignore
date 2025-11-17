@@ -1,0 +1,9 @@
+node_modules
+.git
+.gitignore
+README.md
+__tests__
+*.test.js
+.env.local
+data.sqlite
+uploads/*
